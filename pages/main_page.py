@@ -4,10 +4,13 @@ from urls import HOME_URL
 import allure
 
 class MainPage(BasePage):
-    def __init__(self, browser):
-        super().__init__(browser, HOME_URL)
+    def __init__(self, browser, url):
+        super().__init__(browser, url)
         self.locator = HomePageLocators
-
+    
+    def open(self):
+        self.browser.get(self.url)
+    
     @allure.step("Закрываем баннер cookie, если он есть")
     def close_cookie_banner(self):
         try:
@@ -31,3 +34,12 @@ class MainPage(BasePage):
             locator_description="Нижняя кнопка 'Заказать'"
         )
         bottom_button.click()
+
+    def check_displaying_of_main_header(self):
+        return self.is_element_present(*HomePageLocators.SAMOKAT_LOGO)
+    
+    def switch_to_next_tab(self):
+        self.browser.switch_to.window(self.browser.window_handles[1])
+
+    def get_page_title(self):
+        return self.browser.title

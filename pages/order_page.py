@@ -4,10 +4,10 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys  
 from locators.order_locator import FirstStepOrderLocators, SecondStepOrderLocators, ConfirmDialogLocators, TrackPageLocators, SuccessNotificationLocators
-from pages.base_page import BasePage  
-from urls import ORDER_URL  
+from pages.base_page import BasePage
+from helper import wait_for_string_with_number
+from urls import ORDER_URL 
 import re
-import time
 
 @allure.title("Заполняем первое окно заказа")
 class FirstStepOrder(BasePage):
@@ -45,12 +45,14 @@ class FirstStepOrder(BasePage):
         next_btn.click()
 
 @allure.title("Заполняем второе окно заказа")
-class SecondStepOrder(BasePage):
-    def __init__(self, browser):
-        super().__init__(browser)
-        self.locators = SecondStepOrderLocators()
+class SecondStepOrder(BasePage):       
+    def __init__(self, browser, url):
+        self.browser = browser
+        self.url = url
+        self.wait = WebDriverWait(self.browser, 20)
         self.confirm_locators = ConfirmDialogLocators()
-    
+        self.locators = SecondStepOrderLocators()
+
     @allure.step("Заполняем вторую форму заказа")
     def fill_second_step_form(self, user_data):
         # Выбираем дату аренды  
@@ -133,37 +135,34 @@ class SecondStepOrder(BasePage):
     @allure.step("Подтверждаем заказ")
     def confirm_order(self):
         # Появилось подтверждение: "Хотите оформить заказ?"
-        yes_button = WebDriverWait(self.browser, 10).until(EC.element_to_be_clickable(ConfirmDialogLocators.YES_BUTTON))
-        self.browser.execute_script("arguments[0].click();", yes_button)
+        yes_button = self.wait_until_clickable(*ConfirmDialogLocators.YES_BUTTON)
+        self.js_click(ConfirmDialogLocators.YES_BUTTON)
 
         # Получаем номер заказа
         order_number = self.get_order_number_after_order_completed()
 
         # Нажимаем кнопку "Посмотреть статус"
-        view_status_button = WebDriverWait(self.browser, 10).until(EC.element_to_be_clickable(TrackPageLocators.VIEW_STATUS_BUTTON))
+        view_status_button = self.wait_until_clickable(*TrackPageLocators.VIEW_STATUS_BUTTON)
         view_status_button.click()
 
         # Ждём, пока появится поле для ввода номера заказа
-        input_field = WebDriverWait(self.browser, 10).until(EC.presence_of_element_located((TrackPageLocators.ORDER_NUMBER_INPUT)))
+        input_field = self.wait_until_visible(*TrackPageLocators.ORDER_NUMBER_INPUT)
         input_field.clear()
         input_field.send_keys(str(order_number))
 
-        # Нажимаем кнопку "Посмотреть"
-        see_button = WebDriverWait(self.browser, 10).until(EC.element_to_be_clickable((TrackPageLocators.VIEW_BUTTON)))
-        see_button.click()
-
     @allure.step("Извлекает номер заказа после завершения заказа")
-    def get_order_number_after_order_completed(self):
-        # Ждём, пока появится элемент с информацией о заказе
-        order_info_element = WebDriverWait(self.browser, 5).until(
-        EC.presence_of_element_located(SuccessNotificationLocators.ORDER_NUMBER_DIV))
-        time.sleep(5)
+    def get_order_number_after_order_completed(self):        
+        # Ждём, пока появится элемент с информацией о заказе        
+        order_info_element = WebDriverWait(self.browser, 20).until(        
+         EC.presence_of_element_located(SuccessNotificationLocators.ORDER_NUMBER_DIV))        
         
+        order_info_element = WebDriverWait(self.browser, 20).until(
+         wait_for_string_with_number(SuccessNotificationLocators.ORDER_NUMBER_DIV))
+
         # Извлекаем текст элемента
         text = order_info_element.text
-        
+    
         # Используем регулярное выражение для поиска номера заказа
         match = re.search(r'Номер заказа:\s*(\d+)', text)
         order_number = match.group(1) if match else None
         return order_number
-            

@@ -27,7 +27,7 @@ class SuccessNotificationLocators:
     ORDER_NUMBER_DIV = (By.XPATH, "//div[contains(@class, 'Order_Text__2broi') and contains(text(), 'Номер заказа')]") #номер заказа
 
 class StatusPageLocators:
-    TRACK_ORDER = (By.XPATH, "//div[contains(@class, 'Track_Order__') and text()='Самокат на складе']")
+    TRACK_ORDER = (By.XPATH, "//div[contains(@class, 'Track_Order__1S6E9')]")
     CANCEL_ORDER_BUTTON = (By.XPATH, "//button[text()='Отменить заказ']")
     
 class TrackPageLocators:

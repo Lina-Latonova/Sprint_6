@@ -3,13 +3,15 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 import allure
+from selenium.common import StaleElementReferenceException
+import re
 
 class BasePage:
     def __init__(self, browser, url=None):
         self.browser = browser
         self.url = url
         self.wait = WebDriverWait(browser, 10)
-    
+
     @allure.step("Открываем страницу {url}")
     def open(self):
         if self.url:
@@ -17,7 +19,6 @@ class BasePage:
         else:
             raise ValueError("URL не указан для этой страницы")
 
-    # Базовые методы для работы с элементами
     @allure.step('Ищем элемент по локатору')
     def find_element(self, by, value, locator_description=''):
         with allure.step(f'Поиск элемента "{value}" по типу "{by}". Локатор: {locator_description}'):
@@ -37,10 +38,8 @@ class BasePage:
 
     @allure.step("Клик по элементу")
     def click(self, locator):
-        #Кликает на элемент по локатору (кортеж)
         element = self.browser.find_element(*locator)
         element.click()
-
 
     @allure.step("Ввод текста в поле")
     def send_keys(self, by, value, text):
@@ -70,10 +69,6 @@ class BasePage:
         body = self.find_element(By.TAG_NAME, "body")
         body.send_keys(Keys.ENTER)
 
-    @allure.step("Сделать скриншот")
-    def take_screenshot(self, name):
-        self.browser.save_screenshot(f"{name}.png")
-
     @allure.step("Прокрутить к элементу")
     def scroll_to_element(self, by, value, locator_description=''):
         element = self.find_element(by, value, locator_description)
@@ -93,46 +88,42 @@ class BasePage:
         except:
             return False
 
-    # Альтернативный синтаксис для работы с кортежами локаторов
+    @allure.step("Клик по элементу с локатором в формате (By.XPATH, '//div')")
     def click_by_locator(self, locator):
-        """Клик по элементу с локатором в формате (By.XPATH, '//div')"""
         self.click(locator)
 
+    @allure.step("Ввод текста по локатору в формате (By.XPATH, '//div')")
     def send_keys_by_locator(self, locator, text):
-        """Ввод текста по локатору в формате (By.XPATH, '//div')"""
         self.send_keys(locator[0], locator[1], text)
 
+    @allure.step("Ожидание видимости элемента по локатору")
     def wait_until_visible_by_locator(self, by, locator, timeout=10):
-        """Ожидание видимости элемента по локатору"""
         return WebDriverWait(self.browser, timeout).until(
         EC.visibility_of_element_located((by, locator))
         )
 
+    @allure.step("Ожидание кликабельности по локатору в формате (By.XPATH, '//div')")
     def wait_until_clickable_by_locator(self, locator, timeout=10):
-        """Ожидание кликабельности по локатору в формате (By.XPATH, '//div')"""
         return self.wait_until_clickable(locator[0], locator[1], timeout)
-    
-    # Добавляем методы с альтернативными названиями для совместимости
+
     @allure.step('Ожидание появления элемента')
-    def wait_for_element_visible(self, by, locator, timeout=10):
-        """Алиас для wait_until_visible"""
-        return self.wait_until_visible(by, locator, timeout)
-    
+    def wait_for_element_visible(self, by, locator):
+        return self.wait_until_visible(by, locator)
+
     @allure.step('Ожидание кликабельности элемента')
     def wait_for_element_clickable(self, by, locator, timeout=10):
         """Алиас для wait_until_clickable"""
         return self.wait_until_clickable(by, locator, timeout)
-    
-    def wait_for_element_visible_by_locator(self, locator, timeout=10):
-        """Ожидание видимости по локатору"""
-        return self.wait_until_visible(locator[0], locator[1], timeout)
-    
+
+    @allure.step("Ожидание видимости по локатору")
+    def wait_for_element_visible_by_locator(self, locator):
+        return self.wait_until_visible(locator[0], locator[1])
+
+    @allure.step("Ожидание кликабельности по локатору")
     def wait_for_element_clickable_by_locator(self, locator, timeout=10):
-        """Ожидание кликабельности по локатору"""
         return self.wait_until_clickable(locator[0], locator[1], timeout)
 
+    @allure.step("JS Клик")
     def js_click(self, by_locator):
         element = self.browser.find_element(*by_locator)
-        self.browser.execute_script("arguments[0].click();", element)
-    
-    
+        self.browser.execute_script("arguments[0].click();", element)        

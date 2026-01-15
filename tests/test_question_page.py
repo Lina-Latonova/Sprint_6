@@ -2,7 +2,7 @@ import allure
 import pytest
 from pages.main_page import MainPage
 from pages.question_page import QuestionPage
-
+from urls import HOME_URL
 
 @pytest.mark.parametrize(
     "index",
@@ -12,8 +12,10 @@ from pages.question_page import QuestionPage
 
 @allure.title("Проверка ответов на вопросы о важном")
 def test_dropdown_answers(browser, index):
+    main_page = MainPage(browser, HOME_URL)
+    main_page.open()
     page = QuestionPage(browser)
-    main_page = MainPage(browser)
+    main_page = MainPage(browser, HOME_URL)
     
     with allure.step("Закрываем баннер cookie, если он есть"):
         main_page.close_cookie_banner()
