@@ -1,0 +1,27 @@
+# Все кэши интерпретаторов Python
+__pycache__
+
+# Кэшировка pytest
+.pytest_cache/
+
+# Временные файлы Allure reports
+allure_results/
+
+# Бинарные драйверы браузеров
+geckodriver*
+chromedriver*
+IEDriverServer*
+MicrosoftWebDriver*
+
+# Пакеты окружения виртуальной машины
+venv/
+env/
+.venv/
+
+# Скрытые файлы операционной системы
+.DS_Store
+Thumbs.db
+desktop.ini__pycache__/
+*.pyc
+geckodriver.exe
+geckodriver.exe
